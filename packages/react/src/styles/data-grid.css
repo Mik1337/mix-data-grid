@@ -1,0 +1,307 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ─── Data Grid Base Styles ─────────────────────────────────────────── */
+
+@layer components {
+  .mdg-grid {
+    @apply relative flex flex-col border border-gray-200 rounded-lg bg-white overflow-hidden;
+  }
+
+  .mdg-header {
+    @apply sticky top-0 z-20 bg-gray-50 border-b border-gray-200;
+  }
+
+  .mdg-header-row {
+    @apply flex;
+  }
+
+  .mdg-header-cell {
+    @apply flex items-center px-3 py-2 text-xs font-medium text-gray-500 uppercase tracking-wider
+           border-r border-gray-200 select-none relative;
+  }
+
+  .mdg-header-cell:hover {
+    @apply bg-gray-100;
+  }
+
+  .mdg-header-cell--sortable {
+    @apply cursor-pointer;
+  }
+
+  .mdg-body {
+    @apply flex-1 overflow-auto;
+  }
+
+  .mdg-row {
+    @apply flex border-b border-gray-100 hover:bg-blue-50/30 transition-colors;
+  }
+
+  .mdg-row--selected {
+    @apply bg-blue-50;
+  }
+
+  .mdg-row--group {
+    @apply bg-gray-50 font-medium;
+  }
+
+  .mdg-cell {
+    @apply flex items-center px-3 py-1.5 text-sm text-gray-900 border-r border-gray-100
+           min-h-[36px] relative overflow-hidden;
+  }
+
+  .mdg-cell--active {
+    @apply ring-2 ring-blue-500 ring-inset z-10;
+  }
+
+  .mdg-cell--editing {
+    @apply ring-2 ring-blue-500 ring-inset z-10 p-0;
+  }
+
+  /* ─── Selection Checkbox ─────────────────────────────────────────── */
+
+  .mdg-checkbox-cell {
+    @apply flex items-center justify-center w-10 min-w-[40px] max-w-[40px]
+           border-r border-gray-100;
+  }
+
+  .mdg-checkbox {
+    @apply w-4 h-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500
+           cursor-pointer;
+  }
+
+  /* ─── Add Row / Add Column ───────────────────────────────────────── */
+
+  .mdg-add-row {
+    @apply flex items-center px-3 py-2 text-sm text-gray-400 cursor-pointer
+           hover:text-gray-600 hover:bg-gray-50 transition-colors border-b border-gray-100;
+  }
+
+  .mdg-add-column {
+    @apply flex items-center justify-center px-3 py-2 text-gray-400 cursor-pointer
+           hover:text-gray-600 hover:bg-gray-100 transition-colors min-w-[100px];
+  }
+
+  /* ─── Resize Handle ──────────────────────────────────────────────── */
+
+  .mdg-resize-handle {
+    @apply absolute right-0 top-0 bottom-0 w-1 cursor-col-resize
+           hover:bg-blue-400 active:bg-blue-500 z-10;
+  }
+
+  .mdg-resize-handle--active {
+    @apply bg-blue-500;
+  }
+
+  /* ─── Editors ────────────────────────────────────────────────────── */
+
+  .mdg-editor-input {
+    @apply w-full h-full px-3 py-1.5 text-sm border-0 outline-none bg-white;
+  }
+
+  .mdg-editor-select {
+    @apply w-full h-full px-3 py-1.5 text-sm border-0 outline-none bg-white cursor-pointer;
+  }
+
+  .mdg-editor-checkbox {
+    @apply w-4 h-4 mx-auto rounded border-gray-300 text-blue-600 focus:ring-blue-500
+           cursor-pointer;
+  }
+
+  /* ─── Sort Indicator ─────────────────────────────────────────────── */
+
+  .mdg-sort-icon {
+    @apply ml-1 text-gray-400;
+  }
+
+  .mdg-sort-icon--active {
+    @apply text-blue-500;
+  }
+
+  /* ─── Filter Bar ─────────────────────────────────────────────────── */
+
+  .mdg-toolbar {
+    @apply flex items-center gap-2 px-3 py-2 bg-white border-b border-gray-200;
+  }
+
+  .mdg-filter-bar {
+    @apply flex flex-wrap items-center gap-2;
+  }
+
+  .mdg-filter-chip {
+    @apply inline-flex items-center gap-1 px-2 py-1 text-xs rounded-md
+           bg-blue-50 text-blue-700 border border-blue-200;
+  }
+
+  .mdg-filter-chip-remove {
+    @apply ml-1 text-blue-400 hover:text-blue-600 cursor-pointer;
+  }
+
+  /* ─── Selection Toolbar ──────────────────────────────────────────── */
+
+  .mdg-selection-toolbar {
+    @apply flex items-center gap-2 px-3 py-2 bg-blue-50 border-b border-blue-200 text-sm;
+  }
+
+  /* ─── Record Detail Panel ────────────────────────────────────────── */
+
+  .mdg-panel-overlay {
+    @apply fixed inset-0 bg-black/30 z-40;
+  }
+
+  .mdg-panel {
+    @apply fixed right-0 top-0 bottom-0 w-[480px] max-w-full bg-white shadow-xl z-50
+           flex flex-col overflow-hidden animate-slide-in;
+  }
+
+  .mdg-panel-header {
+    @apply flex items-center justify-between px-4 py-3 border-b border-gray-200;
+  }
+
+  .mdg-panel-body {
+    @apply flex-1 overflow-y-auto p-4;
+  }
+
+  .mdg-panel-field {
+    @apply mb-4;
+  }
+
+  .mdg-panel-field-label {
+    @apply block text-xs font-medium text-gray-500 uppercase tracking-wider mb-1;
+  }
+
+  .mdg-panel-field-value {
+    @apply w-full px-3 py-2 text-sm border border-gray-200 rounded-md
+           focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none;
+  }
+
+  .mdg-panel-nav {
+    @apply flex items-center gap-1;
+  }
+
+  .mdg-panel-nav-btn {
+    @apply p-1 rounded hover:bg-gray-100 text-gray-500 disabled:opacity-30
+           disabled:cursor-not-allowed;
+  }
+
+  /* ─── Modal ──────────────────────────────────────────────────────── */
+
+  .mdg-modal-overlay {
+    @apply fixed inset-0 bg-black/30 z-40 flex items-center justify-center;
+  }
+
+  .mdg-modal {
+    @apply bg-white rounded-lg shadow-xl w-[560px] max-w-[90vw] max-h-[85vh]
+           flex flex-col overflow-hidden;
+  }
+
+  .mdg-modal-header {
+    @apply flex items-center justify-between px-4 py-3 border-b border-gray-200;
+  }
+
+  .mdg-modal-body {
+    @apply flex-1 overflow-y-auto p-4;
+  }
+
+  /* ─── Group Row ──────────────────────────────────────────────────── */
+
+  .mdg-group-row {
+    @apply flex items-center px-3 py-2 bg-gray-50 border-b border-gray-200
+           cursor-pointer hover:bg-gray-100 font-medium text-sm text-gray-700;
+  }
+
+  .mdg-group-toggle {
+    @apply mr-2 text-gray-400 transition-transform;
+  }
+
+  .mdg-group-toggle--expanded {
+    @apply rotate-90;
+  }
+
+  .mdg-group-count {
+    @apply ml-2 text-xs text-gray-400 font-normal;
+  }
+
+  /* ─── Pinned Columns ─────────────────────────────────────────────── */
+
+  .mdg-pinned-left {
+    @apply sticky left-0 z-10 bg-inherit;
+  }
+
+  .mdg-pinned-shadow {
+    @apply shadow-[2px_0_4px_rgba(0,0,0,0.06)];
+  }
+
+  /* ─── Column Type Icons ──────────────────────────────────────────── */
+
+  .mdg-type-icon {
+    @apply mr-1.5 text-gray-400 text-xs;
+  }
+
+  /* ─── Select Tags ────────────────────────────────────────────────── */
+
+  .mdg-select-tag {
+    @apply inline-flex items-center px-2 py-0.5 text-xs rounded-full;
+  }
+
+  /* ─── New Column Dialog ──────────────────────────────────────────── */
+
+  .mdg-new-column-dialog {
+    @apply absolute top-full right-0 mt-1 w-64 bg-white rounded-lg shadow-lg border border-gray-200
+           z-30 p-3;
+  }
+
+  .mdg-new-column-input {
+    @apply w-full px-3 py-2 text-sm border border-gray-200 rounded-md mb-2
+           focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none;
+  }
+
+  .mdg-new-column-type-list {
+    @apply space-y-1 max-h-48 overflow-y-auto;
+  }
+
+  .mdg-new-column-type-item {
+    @apply flex items-center gap-2 px-2 py-1.5 text-sm rounded cursor-pointer
+           hover:bg-gray-100;
+  }
+
+  .mdg-new-column-type-item--selected {
+    @apply bg-blue-50 text-blue-700;
+  }
+}
+
+/* ─── Animations ───────────────────────────────────────────────────── */
+
+@keyframes slide-in {
+  from {
+    transform: translateX(100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+.animate-slide-in {
+  animation: slide-in 0.2s ease-out;
+}
+
+/* ─── Custom Scrollbar ─────────────────────────────────────────────── */
+
+.mdg-body::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+.mdg-body::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.mdg-body::-webkit-scrollbar-thumb {
+  background-color: #d1d5db;
+  border-radius: 4px;
+}
+
+.mdg-body::-webkit-scrollbar-thumb:hover {
+  background-color: #9ca3af;
+}

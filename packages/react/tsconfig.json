@@ -1,0 +1,12 @@
+{
+  "extends": "../../tsconfig.json",
+  "compilerOptions": {
+    "outDir": "./dist",
+    "rootDir": "./src",
+    "paths": {
+      "@mix-data-grid/core": ["../core/src"],
+      "@mix-data-grid/core/*": ["../core/src/*"]
+    }
+  },
+  "include": ["src"]
+}
