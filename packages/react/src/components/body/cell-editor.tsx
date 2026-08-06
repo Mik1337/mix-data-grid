@@ -1,4 +1,4 @@
-import React from 'react'
+import React, { useState } from 'react'
 import type { GridColumnDef } from '@mix-data-grid/core'
 import { TextEditor } from '../editors/text-editor'
 import { NumberEditor } from '../editors/number-editor'
@@ -15,14 +15,16 @@ interface CellEditorProps {
 }
 
 export function CellEditor({ value, column, rowIndex, onCommit, onCancel }: CellEditorProps) {
+  const [currentValue, setCurrentValue] = useState(value)
+
   // Custom editor
   if (column.editor) {
     return (
       <>
         {column.editor({
-          value,
-          onChange: () => {},
-          onCommit: () => onCommit(value),
+          value: currentValue,
+          onChange: setCurrentValue,
+          onCommit: () => onCommit(currentValue),
           onCancel,
           row: {} as any,
           rowIndex,

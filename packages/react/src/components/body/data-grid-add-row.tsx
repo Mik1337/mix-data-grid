@@ -1,8 +1,8 @@
-import React from 'react'
-import { useDataGridContext } from '@mix-data-grid/core'
+import React from "react";
+import { useDataGridContext } from "@mix-data-grid/core";
 
 export function DataGridAddRow() {
-  const grid = useDataGridContext()
+  const grid = useDataGridContext();
 
   return (
     <div
@@ -11,8 +11,8 @@ export function DataGridAddRow() {
       role="button"
       aria-label="Add new row"
     >
-      <span className="mr-2">+</span>
-      <span>New row</span>
+      <span className="mdg-add-row-icon">+</span>
+      <span>Add row</span>
     </div>
-  )
+  );
 }

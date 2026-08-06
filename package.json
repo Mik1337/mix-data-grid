@@ -3,13 +3,15 @@
   "private": true,
   "workspaces": [
     "packages/core",
-    "packages/react"
+    "packages/react",
+    "examples/react-demo"
   ],
   "scripts": {
     "build": "npm run build -w packages/core && npm run build -w packages/react",
     "build:core": "npm run build -w packages/core",
     "build:react": "npm run build -w packages/react",
     "dev": "npm run dev -w packages/core & npm run dev -w packages/react",
+    "example": "npm run build && npm run dev -w mix-data-grid-example",
     "test": "vitest run",
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
@@ -20,6 +22,7 @@
     "@testing-library/jest-dom": "^6.6.3",
     "@testing-library/react": "^16.1.0",
     "@testing-library/user-event": "^14.5.2",
+    "@types/node": "^26.1.2",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
     "jsdom": "^25.0.1",

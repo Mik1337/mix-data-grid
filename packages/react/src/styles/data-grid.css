@@ -1,6 +1,4 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import "tailwindcss";
 
 /* ─── Data Grid Base Styles ─────────────────────────────────────────── */
 
@@ -42,6 +40,10 @@
     @apply bg-blue-50;
   }
 
+  .mdg-row--drag-over {
+    @apply bg-blue-100/50;
+  }
+
   .mdg-row--group {
     @apply bg-gray-50 font-medium;
   }
@@ -61,6 +63,26 @@
 
   /* ─── Selection Checkbox ─────────────────────────────────────────── */
 
+  .mdg-drag-handle-cell {
+    @apply flex items-center justify-center w-8 min-w-[32px] max-w-[32px]
+           border-r border-gray-100 cursor-grab active:cursor-grabbing
+           text-gray-400 hover:text-gray-600 hover:bg-gray-50/50;
+  }
+
+  .mdg-drag-handle-cell:active {
+    @apply cursor-grabbing;
+  }
+
+  .mdg-row-index-cell {
+    @apply flex items-center justify-center w-10 min-w-[40px] max-w-[40px]
+           border-r border-gray-100 text-xs text-gray-500 tabular-nums;
+  }
+
+  .mdg-expand-cell {
+    @apply flex items-center justify-center w-9 min-w-[36px] max-w-[36px]
+           border-r border-gray-100;
+  }
+
   .mdg-checkbox-cell {
     @apply flex items-center justify-center w-10 min-w-[40px] max-w-[40px]
            border-r border-gray-100;
@@ -74,8 +96,13 @@
   /* ─── Add Row / Add Column ───────────────────────────────────────── */
 
   .mdg-add-row {
-    @apply flex items-center px-3 py-2 text-sm text-gray-400 cursor-pointer
-           hover:text-gray-600 hover:bg-gray-50 transition-colors border-b border-gray-100;
+    @apply flex items-center w-full min-h-[36px] px-3 gap-1.5 text-gray-400 text-sm
+           cursor-pointer hover:text-gray-600 hover:bg-gray-50 transition-colors
+           border-b border-gray-100;
+  }
+
+  .mdg-add-row-icon {
+    @apply text-base leading-none font-normal;
   }
 
   .mdg-add-column {
@@ -152,7 +179,8 @@
 
   .mdg-panel {
     @apply fixed right-0 top-0 bottom-0 w-[480px] max-w-full bg-white shadow-xl z-50
-           flex flex-col overflow-hidden animate-slide-in;
+           flex flex-col overflow-hidden;
+    animation: slide-in 0.2s ease-out;
   }
 
   .mdg-panel-header {
@@ -271,8 +299,7 @@
   }
 }
 
-/* ─── Animations ───────────────────────────────────────────────────── */
-
+/* Keyframes used by .mdg-panel above */
 @keyframes slide-in {
   from {
     transform: translateX(100%);
@@ -280,10 +307,6 @@
   to {
     transform: translateX(0);
   }
-}
-
-.animate-slide-in {
-  animation: slide-in 0.2s ease-out;
 }
 
 /* ─── Custom Scrollbar ─────────────────────────────────────────────── */

@@ -18,7 +18,9 @@
       }
     }
   },
-  "files": ["dist"],
+  "files": [
+    "dist"
+  ],
   "scripts": {
     "build": "vite build",
     "dev": "vite build --watch"
@@ -37,5 +39,12 @@
     "type": "git",
     "url": "https://github.com/Mik1337/mix-data-grid"
   },
-  "keywords": ["react", "data-grid", "table", "airtable", "headless", "spreadsheet"]
+  "keywords": [
+    "react",
+    "data-grid",
+    "table",
+    "airtable",
+    "headless",
+    "spreadsheet"
+  ]
 }

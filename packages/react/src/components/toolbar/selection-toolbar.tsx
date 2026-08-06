@@ -21,10 +21,7 @@ export function DataGridSelectionToolbar({ count }: SelectionToolbarProps) {
 
       <button
         className="px-2 py-1 text-xs bg-white border border-gray-300 rounded hover:bg-gray-50 ml-auto"
-        onClick={() => {
-          const emptySelection = {}
-          grid.table.resetRowSelection()
-        }}
+        onClick={() => grid.table.resetRowSelection()}
       >
         Deselect all
       </button>

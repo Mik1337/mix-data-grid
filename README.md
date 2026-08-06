@@ -1,420 +1,806 @@
 # mix-data-grid
 
-An Airtable-like React data grid with inline editing, sorting, filtering, virtualization, and more. Built on [TanStack Table](https://tanstack.com/table) with a shadcn-inspired architecture: a headless core package for logic and a styled React component package using Tailwind CSS.
+An Airtable-like React data grid with inline editing, sorting, filtering, virtualization, and more. Built on [TanStack Table](https://tanstack.com/table) with a headless core and a ready-to-use styled component package.
 
-## Features
+## Table of Contents
 
-- **Inline cell editing** — double-click or press Enter to edit, Escape to cancel
-- **9 column types** — text, number, select, multi-select, date, checkbox, url, email, attachment
-- **Keyboard navigation** — arrow keys, Tab, Enter, Home/End, Ctrl+arrows, copy/paste
-- **Virtualized scrolling** — handles thousands of rows via `@tanstack/react-virtual`
-- **Sorting** — click headers, multi-sort with Shift+click
-- **Filtering** — 16 filter operators (contains, equals, between, before/after, etc.)
-- **Column pinning** — freeze columns to the left with sticky positioning
-- **Column resizing** — drag column borders to resize
-- **Column reordering** — reorder via drag and drop (`@dnd-kit`)
-- **Row selection** — checkbox column with select-all and bulk delete
-- **Row grouping** — collapsible groups with aggregate counts
-- **Record detail view** — side panel or modal dialog with prev/next navigation
-- **Add row/column UX** — "+" buttons and a new-column wizard with type picker
-- **Fully typed** — complete TypeScript support with generic data types
+- [Installation](#installation)
+- [Quick Start](#quick-start)
+- [Column Types](#column-types)
+- [Column Definition Reference](#column-definition-reference)
+- [DataGrid Props Reference](#datagrid-props-reference)
+- [Keyboard Shortcuts](#keyboard-shortcuts)
+- [Cookbook](#cookbook)
+  - [Read-only grid](#read-only-grid)
+  - [Controlled sorting and filtering](#controlled-sorting-and-filtering)
+  - [Programmatic filtering](#programmatic-filtering)
+  - [Custom cell renderer](#custom-cell-renderer)
+  - [Custom cell editor](#custom-cell-editor)
+  - [Column pinning](#column-pinning)
+  - [Row grouping](#row-grouping)
+  - [Record detail view](#record-detail-view)
+  - [Add row / add column handlers](#add-row--add-column-handlers)
+  - [Row drag-to-reorder](#row-drag-to-reorder)
+- [Headless Usage (Core Only)](#headless-usage-core-only)
+- [DataGrid Instance API](#datagrid-instance-api)
+- [Filter Operators](#filter-operators)
+- [Styling](#styling)
+- [Exported Components](#exported-components)
+- [Troubleshooting](#troubleshooting)
 
-## Architecture
-
-```
-mix-data-grid-monorepo/
-├── packages/core/        @mix-data-grid/core  — headless hooks, types, logic
-└── packages/react/       mix-data-grid         — styled React components (Tailwind)
-```
-
-**`@mix-data-grid/core`** contains the `useDataGrid` hook, type definitions, column type registry, filter system, keyboard utilities, and clipboard helpers. It has no UI — use it to build your own components.
-
-**`mix-data-grid`** provides ready-to-use styled components (`<DataGrid>`, `<DataGridHeader>`, `<DataGridBody>`, etc.) that compose the core hook with Tailwind-based styles. Every component accepts `className` for customization via `cn()` (clsx + tailwind-merge).
+---
 
 ## Installation
 
 ```bash
-# Styled components (includes core as a dependency)
 npm install mix-data-grid
-
-# Or headless core only
-npm install @mix-data-grid/core
-```
-
-### Peer dependencies
-
-```bash
+# peer dependencies
 npm install react react-dom
 ```
+
+Import the stylesheet once at the top of your app:
+
+```ts
+import "mix-data-grid/styles.css";
+```
+
+> **Headless only** (no UI, bring your own components):
+> ```bash
+> npm install @mix-data-grid/core
+> ```
+
+---
 
 ## Quick Start
 
 ```tsx
-import { useState } from 'react'
-import { DataGrid, type GridColumnDef } from 'mix-data-grid'
-import 'mix-data-grid/styles.css'
+import { useState } from "react";
+import { DataGrid, type GridColumnDef } from "mix-data-grid";
+import "mix-data-grid/styles.css";
 
 interface Task {
-  id: string
-  title: string
-  status: string
-  priority: number
-  dueDate: string
-  done: boolean
+  id: string;
+  title: string;
+  status: string;
+  priority: number;
+  dueDate: string;
+  done: boolean;
 }
 
 const columns: GridColumnDef<Task>[] = [
-  { id: 'title', accessorKey: 'title', header: 'Title', type: 'text' },
+  { id: "title",    accessorKey: "title",    header: "Title",    type: "text" },
+  { id: "status",   accessorKey: "status",   header: "Status",   type: "select",
+    meta: { type: "select", options: [
+      { value: "todo",        label: "To Do",       color: "#ef4444" },
+      { value: "in-progress", label: "In Progress", color: "#f59e0b" },
+      { value: "done",        label: "Done",         color: "#22c55e" },
+    ]},
+  },
+  { id: "priority", accessorKey: "priority", header: "Priority", type: "number" },
+  { id: "dueDate",  accessorKey: "dueDate",  header: "Due Date", type: "date" },
+  { id: "done",     accessorKey: "done",     header: "Complete", type: "checkbox" },
+];
+
+const initialData: Task[] = [
+  { id: "1", title: "Design mockups",  status: "done",        priority: 1, dueDate: "2025-01-15", done: true  },
+  { id: "2", title: "Build API",       status: "in-progress", priority: 2, dueDate: "2025-02-01", done: false },
+  { id: "3", title: "Write tests",     status: "todo",        priority: 3, dueDate: "2025-02-15", done: false },
+];
+
+export default function App() {
+  const [data, setData] = useState<Task[]>(initialData);
+
+  return (
+    <DataGrid<Task>
+      data={data}
+      columns={columns}
+      onDataChange={setData}
+      getRowId={(row) => row.id}
+    />
+  );
+}
+```
+
+---
+
+## Column Types
+
+| Type           | Rendered as                          | Editor                        |
+| -------------- | ------------------------------------ | ----------------------------- |
+| `text`         | Plain text                           | Text input                    |
+| `number`       | Tabular number                       | Number input                  |
+| `select`       | Colored badge (single)               | Dropdown                      |
+| `multi-select` | Multiple colored badges              | Multi-select dropdown         |
+| `date`         | Formatted date string                | Date picker                   |
+| `checkbox`     | Checkbox (read-only in cell)         | Checkbox (Space toggles)      |
+| `url`          | Clickable link                       | Text input                    |
+| `email`        | `mailto:` link                       | Text input                    |
+| `attachment`   | File name list with 📎 icon          | Display-only                  |
+
+**Select / multi-select colors** — pass a `color` (hex string) in each option to get a tinted badge. Without a custom color, a deterministic Tailwind palette color is used:
+
+```ts
+meta: {
+  type: "select",
+  options: [
+    { value: "low",    label: "Low",    color: "#22c55e" },
+    { value: "medium", label: "Medium", color: "#f59e0b" },
+    { value: "high",   label: "High",   color: "#ef4444" },
+  ],
+},
+```
+
+---
+
+## Column Definition Reference
+
+```ts
+interface GridColumnDef<TData> {
+  // Required
+  id: string;              // unique key used throughout the grid
+  accessorKey: string;     // field name in your data objects
+  header: string;          // column header label
+  type: ColumnType;        // drives the renderer and editor
+
+  // Sizing
+  width?: number;          // initial width in px (default: 150)
+  minWidth?: number;       // minimum resize width in px (default: 80)
+  maxWidth?: number;       // maximum resize width in px
+
+  // Behaviour
+  resizable?: boolean;     // drag to resize (default: true)
+  sortable?: boolean;      // click header to sort (default: true)
+  filterable?: boolean;    // include in filter conditions (default: true)
+  editable?: boolean;      // allow inline editing (default: true)
+  hideable?: boolean;      // can be hidden via visibility API (default: true)
+  pinned?: "left" | "right" | false;  // sticky column
+
+  // Type metadata
+  meta?: {
+    type: ColumnType;
+    options?: Array<{ value: string; label: string; color?: string }>; // select/multi-select
+    dateFormat?: string;   // date-fns format string, e.g. "yyyy-MM-dd"
+    placeholder?: string;  // shown in editor input
+    required?: boolean;
+    validate?: (value: unknown) => string | null;  // return error string or null
+  };
+
+  // Custom renderers (override the built-in ones)
+  cell?: (info: CellRenderInfo<TData>) => ReactNode;
+  editor?: (info: CellEditorInfo<TData>) => ReactNode;
+  headerCell?: (info: HeaderRenderInfo<TData>) => ReactNode;
+
+  // Grouping aggregation
+  aggregationFn?: "sum" | "count" | "min" | "max" | "mean"
+                | ((values: unknown[]) => unknown);
+}
+```
+
+---
+
+## DataGrid Props Reference
+
+`<DataGrid>` accepts all fields from `DataGridOptions<TData>`:
+
+```ts
+// Data (required)
+data: TData[];
+columns: GridColumnDef<TData>[];
+
+// ── Mutation callbacks ──────────────────────────────────────────────────────
+onDataChange?: (data: TData[]) => void;
+// called after any in-grid edit; simplest way to keep your state in sync
+
+onCellChange?: (rowIndex: number, columnId: string, value: unknown, oldValue: unknown) => void;
+// fired for each cell commit — useful for server sync or undo history
+
+onRowAdd?: () => void;
+// fired when the user clicks "+ Add row"; you create and append the new row
+
+onRowDelete?: (rowIndices: number[]) => void;
+// fired when the user bulk-deletes selected rows
+
+onColumnAdd?: (column: Partial<GridColumnDef<TData>>) => void;
+// fired when the user adds a column via the "+" header button
+// column contains { id, accessorKey, header, type } from the wizard
+
+onColumnDelete?: (columnId: string) => void;
+onColumnReorder?: (columnIds: string[]) => void;
+// columnIds is the new ordered array of all column IDs
+
+onColumnResize?: (columnId: string, width: number) => void;
+onSelectionChange?: (selectedRowIndices: number[]) => void;
+onRowClick?: (rowIndex: number, row: TData) => void;
+onRowReorder?: (fromIndex: number, toIndex: number) => void;
+
+// ── Feature flags (default true unless noted) ──────────────────────────────
+enableEditing?: boolean;
+enableRowSelection?: boolean;
+enableKeyboardNavigation?: boolean;
+enableColumnResize?: boolean;
+enableColumnReorder?: boolean;
+enableSorting?: boolean;
+enableMultiSort?: boolean;        // Shift+click for multi-column sort
+enableFiltering?: boolean;
+enableGrouping?: boolean;         // default: false
+enableVirtualization?: boolean;   // row virtualization via @tanstack/virtual
+enableAddRow?: boolean;
+enableAddColumn?: boolean;
+enableRowReorder?: boolean;       // default: false — drag handle per row
+enableRowIndexColumn?: boolean;   // default: false — 1-based row number column
+
+// ── Record detail view ──────────────────────────────────────────────────────
+recordDetailView?: "panel" | "modal" | false;  // default: "panel"
+
+// ── Controlled table state (optional) ──────────────────────────────────────
+sorting?: SortingState;
+onSortingChange?: (sorting: SortingState) => void;
+columnFilters?: ColumnFiltersState;
+onColumnFiltersChange?: (filters: ColumnFiltersState) => void;
+grouping?: GroupingState;
+onGroupingChange?: (grouping: GroupingState) => void;
+rowSelection?: RowSelectionState;
+onRowSelectionChange?: (selection: RowSelectionState) => void;
+columnVisibility?: VisibilityState;
+onColumnVisibilityChange?: (visibility: VisibilityState) => void;
+columnPinning?: ColumnPinningState;
+onColumnPinningChange?: (pinning: ColumnPinningState) => void;
+
+// ── Virtualization tuning ───────────────────────────────────────────────────
+rowHeight?: number;   // estimated row height in px (default: 36)
+overscan?: number;    // rows to render outside viewport (default: 5)
+
+// ── Misc ────────────────────────────────────────────────────────────────────
+getRowId?: (row: TData, index: number) => string;
+className?: string;
+```
+
+---
+
+## Keyboard Shortcuts
+
+| Key                     | Action                                       |
+| ----------------------- | -------------------------------------------- |
+| `Arrow keys`            | Move active cell                             |
+| `Home` / `End`          | Jump to first / last column in current row   |
+| `Ctrl+Home` / `Ctrl+End`| Jump to first / last row                     |
+| `Enter`                 | Start editing active cell                    |
+| `Tab` / `Shift+Tab`     | Commit and move to next / previous cell      |
+| `Escape`                | Cancel edit → close detail panel → deselect |
+| `Delete` / `Backspace`  | Clear cell value                             |
+| `Space`                 | Toggle checkbox cells                        |
+| `Ctrl+C`                | Copy active cell value                       |
+| `Ctrl+V`                | Paste clipboard text into active cell        |
+| Any printable key       | Open editor prefilled with that character    |
+
+---
+
+## Cookbook
+
+### Read-only grid
+
+Disable all mutation UI in one pass:
+
+```tsx
+<DataGrid
+  data={data}
+  columns={columns}
+  enableEditing={false}
+  enableAddRow={false}
+  enableAddColumn={false}
+  enableRowSelection={false}
+  recordDetailView={false}
+/>
+```
+
+To make individual columns non-editable while keeping editing on elsewhere, set `editable: false` on the column definition.
+
+---
+
+### Controlled sorting and filtering
+
+Pass state down if you want to persist or share it:
+
+```tsx
+const [sorting, setSorting] = useState<SortingState>([{ id: "priority", desc: false }]);
+const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
+
+<DataGrid
+  data={data}
+  columns={columns}
+  sorting={sorting}
+  onSortingChange={setSorting}
+  columnFilters={columnFilters}
+  onColumnFiltersChange={setColumnFilters}
+/>
+```
+
+---
+
+### Programmatic filtering
+
+Use the `useDataGrid` hook directly to access the filter API:
+
+```tsx
+import { useDataGrid, DataGridContext } from "@mix-data-grid/core";
+import { DataGridHeader, DataGridBody } from "mix-data-grid";
+
+function GridWithFilter({ data, columns }) {
+  const grid = useDataGrid({ data, columns, onDataChange: setData });
+
+  function applyFilter() {
+    grid.addFilterCondition({
+      columnId: "status",
+      operator: "equals",
+      value: "todo",
+    });
+  }
+
+  return (
+    <DataGridContext.Provider value={grid}>
+      <button onClick={applyFilter}>Show only To Do</button>
+      <button onClick={grid.clearFilters}>Clear filters</button>
+      <DataGridHeader />
+      <DataGridBody />
+    </DataGridContext.Provider>
+  );
+}
+```
+
+Available operators: `contains`, `not_contains`, `equals`, `not_equals`, `starts_with`, `ends_with`, `is_empty`, `is_not_empty`, `greater_than`, `less_than`, `greater_equal`, `less_equal`, `between`, `before`, `after`, `is_any_of`.
+
+---
+
+### Custom cell renderer
+
+Use the `cell` field on a column to completely replace the read-only view:
+
+```tsx
+const columns: GridColumnDef<Row>[] = [
   {
-    id: 'status',
-    accessorKey: 'status',
-    header: 'Status',
-    type: 'select',
-    meta: {
-      type: 'select',
-      options: [
-        { value: 'todo', label: 'To Do', color: '#ef4444' },
-        { value: 'in-progress', label: 'In Progress', color: '#f59e0b' },
-        { value: 'done', label: 'Done', color: '#22c55e' },
-      ],
+    id: "score",
+    accessorKey: "score",
+    header: "Score",
+    type: "number",
+    cell: ({ value }) => {
+      const n = Number(value);
+      const color = n >= 80 ? "text-green-600" : n >= 50 ? "text-yellow-600" : "text-red-600";
+      return <span className={`font-bold ${color}`}>{n}%</span>;
     },
   },
-  { id: 'priority', accessorKey: 'priority', header: 'Priority', type: 'number' },
-  { id: 'dueDate', accessorKey: 'dueDate', header: 'Due Date', type: 'date' },
-  { id: 'done', accessorKey: 'done', header: 'Complete', type: 'checkbox' },
-]
+];
+```
 
+The `cell` callback receives:
+
+```ts
+interface CellRenderInfo<TData> {
+  value: unknown;       // current cell value
+  row: TData;           // full row data object
+  rowIndex: number;
+  column: GridColumnDef<TData>;
+  isActive: boolean;    // is this the active (focused) cell?
+  isEditing: boolean;   // is this cell currently being edited?
+}
+```
+
+---
+
+### Custom cell editor
+
+Use the `editor` field to replace the edit-mode UI for a column:
+
+```tsx
+const columns: GridColumnDef<Row>[] = [
+  {
+    id: "color",
+    accessorKey: "color",
+    header: "Color",
+    type: "text",
+    editor: ({ value, onChange, onCommit, onCancel }) => (
+      <input
+        type="color"
+        defaultValue={String(value ?? "#000000")}
+        onChange={(e) => onChange(e.target.value)}
+        onBlur={onCommit}
+        onKeyDown={(e) => {
+          if (e.key === "Enter") onCommit();
+          if (e.key === "Escape") onCancel();
+        }}
+        autoFocus
+        style={{ width: "100%", height: "100%", border: "none", padding: 0 }}
+      />
+    ),
+  },
+];
+```
+
+The `editor` callback receives:
+
+```ts
+interface CellEditorInfo<TData> {
+  value: unknown;                  // current value (tracks onChange calls)
+  onChange: (value: unknown) => void;  // update intermediate value
+  onCommit: () => void;            // save the current value and close editor
+  onCancel: () => void;            // discard and close editor
+  row: TData;
+  rowIndex: number;
+  column: GridColumnDef<TData>;
+}
+```
+
+---
+
+### Column pinning
+
+Set `pinned: "left"` in the column definition to freeze it during horizontal scroll:
+
+```tsx
+const columns: GridColumnDef<Row>[] = [
+  { id: "name", accessorKey: "name", header: "Name", type: "text", pinned: "left" },
+  // ... other columns
+];
+```
+
+Or control it dynamically via the `columnPinning` / `onColumnPinningChange` props.
+
+---
+
+### Row grouping
+
+Enable grouping and pass the column ID(s) to group by:
+
+```tsx
+<DataGrid
+  data={data}
+  columns={columns}
+  enableGrouping
+  grouping={["status"]}           // group rows by the "status" column
+  onGroupingChange={setGrouping}  // optional — control from outside
+/>
+```
+
+Group rows are collapsible. Each column can have an `aggregationFn` to show summary values (`"sum"`, `"count"`, `"min"`, `"max"`, `"mean"`, or a custom function).
+
+---
+
+### Record detail view
+
+Clicking the `↗` expand button opens a side panel (default) or modal showing all fields for a row as editable inputs. Navigate between records with the `↑` / `↓` arrows in the panel header.
+
+```tsx
+// Side panel (default)
+<DataGrid data={data} columns={columns} recordDetailView="panel" />
+
+// Modal dialog
+<DataGrid data={data} columns={columns} recordDetailView="modal" />
+
+// Disabled
+<DataGrid data={data} columns={columns} recordDetailView={false} />
+```
+
+To react to a row being opened:
+
+```tsx
+<DataGrid
+  data={data}
+  columns={columns}
+  onRowClick={(rowIndex, row) => console.log("opened record:", row)}
+/>
+```
+
+---
+
+### Add row / add column handlers
+
+The grid fires callbacks but does not mutate your data — you own the state:
+
+```tsx
 function App() {
-  const [data, setData] = useState<Task[]>([
-    { id: '1', title: 'Design mockups', status: 'done', priority: 1, dueDate: '2025-01-15', done: true },
-    { id: '2', title: 'Build API', status: 'in-progress', priority: 2, dueDate: '2025-02-01', done: false },
-    { id: '3', title: 'Write tests', status: 'todo', priority: 3, dueDate: '2025-02-15', done: false },
-  ])
+  const [data, setData] = useState<Row[]>(initialData);
+  const [columns, setColumns] = useState<GridColumnDef<Row>[]>(initialColumns);
+
+  function handleRowAdd() {
+    const newRow: Row = {
+      id: crypto.randomUUID(),
+      title: "",
+      status: "todo",
+      priority: 0,
+      dueDate: "",
+      done: false,
+    };
+    setData((prev) => [...prev, newRow]);
+  }
+
+  function handleColumnAdd(partial: Partial<GridColumnDef<Row>>) {
+    const id = partial.id ?? `col_${Date.now()}`;
+    const newCol: GridColumnDef<Row> = {
+      id,
+      accessorKey: id,
+      header: partial.header ?? id,
+      type: partial.type ?? "text",
+    };
+    setColumns((prev) => [...prev, newCol]);
+    // also seed the new field on every existing row
+    setData((prev) => prev.map((row) => ({ ...row, [id]: null })));
+  }
 
   return (
     <DataGrid
       data={data}
       columns={columns}
       onDataChange={setData}
-      onCellChange={(rowIndex, columnId, value, oldValue) => {
-        console.log(`Cell [${rowIndex}, ${columnId}]: ${oldValue} → ${value}`)
-      }}
-      getRowId={(row) => row.id}
+      onRowAdd={handleRowAdd}
+      onColumnAdd={handleColumnAdd}
     />
-  )
+  );
 }
 ```
 
-## Column Types
+---
 
-| Type | Description | Editor |
-|------|-------------|--------|
-| `text` | Plain text | Text input |
-| `number` | Numeric values | Number input |
-| `select` | Single selection from options | Dropdown |
-| `multi-select` | Multiple selections | Multi-select dropdown |
-| `date` | Date values | Date picker input |
-| `checkbox` | Boolean toggle | Checkbox (Space key toggles) |
-| `url` | URLs (rendered as links) | Text input with validation |
-| `email` | Email addresses (rendered as mailto links) | Text input with validation |
-| `attachment` | File references | Display-only |
+### Row drag-to-reorder
 
-### Column Definition
+Enable the drag handle and wire up the reorder callback:
 
-```ts
-interface GridColumnDef<TData> {
-  id: string              // Unique column identifier
-  accessorKey: string     // Data field key
-  header: string          // Display name
-  type: ColumnType        // Column type (determines renderer/editor)
-  width?: number          // Width in px (default: 150)
-  minWidth?: number       // Min width in px (default: 80)
-  maxWidth?: number       // Max width in px
-  resizable?: boolean     // Enable resize (default: true)
-  sortable?: boolean      // Enable sort (default: true)
-  filterable?: boolean    // Enable filter (default: true)
-  editable?: boolean      // Enable editing (default: true)
-  pinned?: 'left' | 'right' | false
-  meta?: ColumnTypeMeta   // Type-specific config (options, dateFormat, etc.)
-  cell?: (info) => ReactNode      // Custom cell renderer
-  editor?: (info) => ReactNode    // Custom cell editor
-  headerCell?: (info) => ReactNode // Custom header renderer
-  aggregationFn?: 'sum' | 'count' | 'min' | 'max' | 'mean' | ((values: unknown[]) => unknown)
+```tsx
+function App() {
+  const [data, setData] = useState<Row[]>(initialData);
+
+  function handleRowReorder(fromIndex: number, toIndex: number) {
+    setData((prev) => {
+      const next = [...prev];
+      const [moved] = next.splice(fromIndex, 1);
+      next.splice(toIndex, 0, moved);
+      return next;
+    });
+  }
+
+  return (
+    <DataGrid
+      data={data}
+      columns={columns}
+      onDataChange={setData}
+      enableRowReorder
+      onRowReorder={handleRowReorder}
+      // note: virtualization is automatically disabled when row reorder is on
+    />
+  );
 }
 ```
 
-## DataGrid Props
-
-All props from `DataGridOptions` are passed directly to `<DataGrid>`:
-
-```ts
-interface DataGridOptions<TData> {
-  // Required
-  data: TData[]
-  columns: GridColumnDef<TData>[]
-
-  // Callbacks
-  onDataChange?: (data: TData[]) => void
-  onCellChange?: (rowIndex: number, columnId: string, value: unknown, oldValue: unknown) => void
-  onRowAdd?: () => void
-  onRowDelete?: (rowIndices: number[]) => void
-  onColumnAdd?: (column: Partial<GridColumnDef<TData>>) => void
-  onColumnDelete?: (columnId: string) => void
-  onColumnReorder?: (columnIds: string[]) => void
-  onColumnResize?: (columnId: string, width: number) => void
-  onSelectionChange?: (selectedRowIndices: number[]) => void
-  onRowClick?: (rowIndex: number, row: TData) => void
-
-  // Feature toggles (all default to true, except enableGrouping which defaults to false)
-  enableEditing?: boolean
-  enableRowSelection?: boolean
-  enableKeyboardNavigation?: boolean
-  enableColumnResize?: boolean
-  enableColumnReorder?: boolean
-  enableSorting?: boolean
-  enableMultiSort?: boolean
-  enableFiltering?: boolean
-  enableGrouping?: boolean        // default: false
-  enableVirtualization?: boolean
-  enableAddRow?: boolean
-  enableAddColumn?: boolean
-  recordDetailView?: 'panel' | 'modal' | false  // default: 'panel'
-
-  // Controlled state (optional — uncontrolled by default)
-  sorting?: SortingState
-  onSortingChange?: (sorting: SortingState) => void
-  columnFilters?: ColumnFiltersState
-  onColumnFiltersChange?: (filters: ColumnFiltersState) => void
-  grouping?: GroupingState
-  onGroupingChange?: (grouping: GroupingState) => void
-  rowSelection?: RowSelectionState
-  onRowSelectionChange?: (selection: RowSelectionState) => void
-  columnVisibility?: VisibilityState
-  onColumnVisibilityChange?: (visibility: VisibilityState) => void
-  columnPinning?: ColumnPinningState
-  onColumnPinningChange?: (pinning: ColumnPinningState) => void
-
-  // Virtualization
-  rowHeight?: number   // default: 36
-  overscan?: number    // default: 5
-
-  // Misc
-  getRowId?: (row: TData, index: number) => string
-  className?: string
-}
-```
+---
 
 ## Headless Usage (Core Only)
 
-Use `@mix-data-grid/core` directly to build completely custom UI:
+Use `@mix-data-grid/core` to build a completely custom UI while reusing all the logic. Wrap your components in `DataGridContext.Provider` so they can call `useDataGridContext()`:
 
 ```tsx
-import { useDataGrid, type GridColumnDef, type DataGridOptions } from '@mix-data-grid/core'
+import { useDataGrid, DataGridContext, type GridColumnDef } from "@mix-data-grid/core";
 
-function CustomGrid({ data, columns }: { data: MyData[]; columns: GridColumnDef<MyData>[] }) {
-  const grid = useDataGrid({ data, columns, onDataChange: /* ... */ })
+function MyGrid({ data, columns, onDataChange }) {
+  const grid = useDataGrid({ data, columns, onDataChange });
+
+  return (
+    <DataGridContext.Provider value={grid}>
+      <MyHeader />
+      <MyBody />
+    </DataGridContext.Provider>
+  );
+}
+
+function MyBody() {
+  const grid = useDataGridContext();
 
   return (
     <table>
-      <thead>
-        <tr>
-          {grid.table.getHeaderGroups().map(headerGroup =>
-            headerGroup.headers.map(header => (
-              <th key={header.id} onClick={header.column.getToggleSortingHandler()}>
-                {header.column.columnDef.header as string}
-                {header.column.getIsSorted() === 'asc' ? ' ↑' : header.column.getIsSorted() === 'desc' ? ' ↓' : ''}
-              </th>
-            ))
-          )}
-        </tr>
-      </thead>
       <tbody>
         {grid.table.getRowModel().rows.map((row, rowIndex) => (
           <tr key={row.id}>
-            {row.getVisibleCells().map((cell, colIndex) => (
-              <td
-                key={cell.id}
-                onDoubleClick={() => grid.startEditing({ rowIndex, columnIndex: colIndex })}
-              >
-                {grid.editingCell?.rowIndex === rowIndex && grid.editingCell?.columnIndex === colIndex
-                  ? <input defaultValue={String(cell.getValue())} onBlur={(e) => grid.commitEdit(e.target.value)} />
-                  : String(cell.getValue() ?? '')
-                }
-              </td>
-            ))}
+            {row.getVisibleCells().map((cell, colIndex) => {
+              const isEditing =
+                grid.editingCell?.rowIndex === rowIndex &&
+                grid.editingCell?.columnIndex === colIndex;
+
+              return (
+                <td
+                  key={cell.id}
+                  onDoubleClick={() => grid.startEditing({ rowIndex, columnIndex: colIndex })}
+                >
+                  {isEditing ? (
+                    <input
+                      defaultValue={String(cell.getValue() ?? "")}
+                      autoFocus
+                      onBlur={(e) => grid.commitEdit(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") grid.commitEdit((e.target as HTMLInputElement).value);
+                        if (e.key === "Escape") grid.cancelEdit();
+                      }}
+                    />
+                  ) : (
+                    String(cell.getValue() ?? "")
+                  )}
+                </td>
+              );
+            })}
           </tr>
         ))}
       </tbody>
     </table>
-  )
+  );
 }
 ```
+
+---
 
 ## DataGrid Instance API
 
-The `useDataGrid` hook returns a `DataGridInstance` with the following API:
+The object returned by `useDataGrid` (also available via `useDataGridContext()` inside the context):
 
 ```ts
-interface DataGridInstance<TData> {
-  table: Table<TData>                           // TanStack Table instance
-  options: ResolvedOptions                       // Resolved options with defaults
+// TanStack Table — full API at tanstack.com/table/latest/docs
+table: Table<TData>
 
-  // Active cell
-  activeCell: ActiveCell | null
-  setActiveCell: (cell: ActiveCell | null) => void
+// Resolved options (with defaults applied)
+options: ResolvedDataGridOptions<TData>
 
-  // Editing
-  editingCell: EditingCell | null
-  startEditing: (cell: ActiveCell) => void
-  commitEdit: (value: unknown) => void
-  cancelEdit: () => void
+// ── Active cell ─────────────────────────────────────────────────────────────
+activeCell: { rowIndex: number; columnIndex: number } | null
+setActiveCell(cell: ActiveCell | null): void
 
-  // Record detail
-  recordDetail: RecordDetailState
-  openRecordDetail: (rowIndex: number) => void
-  closeRecordDetail: () => void
-  nextRecord: () => void
-  previousRecord: () => void
+// ── Editing ─────────────────────────────────────────────────────────────────
+editingCell: { rowIndex: number; columnIndex: number; originalValue: unknown } | null
+startEditing(cell: ActiveCell): void
+commitEdit(value: unknown): void
+cancelEdit(): void
 
-  // Data
-  columns: GridColumnDef<TData>[]
-  data: TData[]
-  getCellValue: (rowIndex: number, columnId: string) => unknown
-  setCellValue: (rowIndex: number, columnId: string, value: unknown) => void
+// ── Record detail ────────────────────────────────────────────────────────────
+recordDetail: { isOpen: boolean; rowIndex: number | null }
+openRecordDetail(rowIndex: number): void
+closeRecordDetail(): void
+nextRecord(): void
+previousRecord(): void
 
-  // Selection
-  getSelectedRowIndices: () => number[]
-  deleteSelectedRows: () => void
+// ── Data access ──────────────────────────────────────────────────────────────
+columns: GridColumnDef<TData>[]
+data: TData[]
+getCellValue(rowIndex: number, columnId: string): unknown
+setCellValue(rowIndex: number, columnId: string, value: unknown): void
 
-  // Column layout
-  columnOrder: string[]
-  setColumnOrder: (order: string[]) => void
-  columnSizing: Record<string, number>
-  setColumnSize: (columnId: string, width: number) => void
+// ── Row selection ────────────────────────────────────────────────────────────
+getSelectedRowIndices(): number[]
+deleteSelectedRows(): void
 
-  // Filtering
-  filterConditions: FilterCondition[]
-  addFilterCondition: (condition: Omit<FilterCondition, 'id'>) => void
-  removeFilterCondition: (id: string) => void
-  updateFilterCondition: (id: string, updates: Partial<FilterCondition>) => void
-  clearFilters: () => void
-}
+// ── Column layout ────────────────────────────────────────────────────────────
+columnOrder: string[]
+setColumnOrder(order: string[]): void
+columnSizing: Record<string, number>
+setColumnSize(columnId: string, width: number): void
+
+// ── Filter conditions (custom filter layer on top of TanStack filters) ───────
+filterConditions: FilterCondition[]
+addFilterCondition(condition: Omit<FilterCondition, "id">): void
+removeFilterCondition(id: string): void
+updateFilterCondition(id: string, updates: Partial<FilterCondition>): void
+clearFilters(): void
 ```
 
-## Keyboard Shortcuts
-
-| Key | Action |
-|-----|--------|
-| Arrow keys | Navigate between cells |
-| Tab / Shift+Tab | Move to next/previous cell |
-| Enter | Start editing active cell |
-| Escape | Cancel edit / close detail / deselect |
-| Delete / Backspace | Clear cell value |
-| Space | Toggle checkbox cells |
-| Home / End | Jump to first/last column |
-| Ctrl+Home / Ctrl+End | Jump to first/last row |
-| Ctrl+C | Copy cell value |
-| Ctrl+V | Paste into cell |
-| Any printable key | Start editing with that character |
-
-## Customizing Styles
-
-Every component accepts a `className` prop. The `cn()` utility (clsx + tailwind-merge) is exported for composing classes:
-
-```tsx
-import { DataGrid, cn } from 'mix-data-grid'
-
-<DataGrid
-  className="border-2 border-blue-500 rounded-lg"
-  data={data}
-  columns={columns}
-  onDataChange={setData}
-/>
-```
-
-The default styles use CSS classes prefixed with `mdg-` (e.g., `mdg-grid`, `mdg-header`, `mdg-cell`). Override them in your CSS or use Tailwind's `@apply` directive.
-
-## Exported Components
-
-The react package exports all sub-components for granular composition:
-
-| Component | Description |
-|-----------|-------------|
-| `DataGrid` | Root component (includes everything) |
-| `DataGridHeader` | Column headers with sort indicators |
-| `DataGridHeaderCell` | Individual header cell |
-| `DataGridBody` | Virtualized row container |
-| `DataGridRow` | Single data row |
-| `DataGridCell` | Single data cell |
-| `DataGridGroupRow` | Collapsible group header row |
-| `DataGridAddRow` | "Add row" button row |
-| `DataGridAddColumn` | "Add column" button header |
-| `DataGridToolbar` | Filter bar |
-| `DataGridSelectionToolbar` | Bulk actions toolbar |
-| `RecordDetailPanel` | Side panel record detail view |
-| `RecordDetailModal` | Modal record detail view |
-| `RecordDetailField` | Individual field in record detail |
-| `CellRenderer` | Type-specific read-only cell renderer |
-| `CellEditor` | Type-specific cell editor |
-| `TextEditor` | Text input editor |
-| `NumberEditor` | Number input editor |
-| `SelectEditor` | Select dropdown editor |
-| `CheckboxEditor` | Checkbox editor |
-| `DateEditor` | Date picker editor |
+---
 
 ## Filter Operators
 
-| Operator | Description |
-|----------|-------------|
-| `contains` | Text contains value |
-| `not_contains` | Text does not contain value |
-| `equals` | Exact match |
-| `not_equals` | Not equal |
-| `starts_with` | Text starts with value |
-| `ends_with` | Text ends with value |
-| `is_empty` | Value is empty/null |
-| `is_not_empty` | Value is not empty |
-| `greater_than` | Number/date greater than |
-| `less_than` | Number/date less than |
-| `greater_equal` | Greater than or equal |
-| `less_equal` | Less than or equal |
-| `between` | Between two values |
-| `before` | Date before value |
-| `after` | Date after value |
-| `is_any_of` | Value is one of a set |
+| Operator        | Works on              |
+| --------------- | --------------------- |
+| `contains`      | text                  |
+| `not_contains`  | text                  |
+| `equals`        | text, number, date    |
+| `not_equals`    | text, number, date    |
+| `starts_with`   | text                  |
+| `ends_with`     | text                  |
+| `is_empty`      | any                   |
+| `is_not_empty`  | any                   |
+| `greater_than`  | number, date          |
+| `less_than`     | number, date          |
+| `greater_equal` | number, date          |
+| `less_equal`    | number, date          |
+| `between`       | number, date          |
+| `before`        | date                  |
+| `after`         | date                  |
+| `is_any_of`     | text, select          |
+
+---
+
+## Styling
+
+The stylesheet uses `mdg-` prefixed class names. Override any of them in your own CSS:
+
+```css
+/* Example: tighter rows */
+.mdg-cell {
+  min-height: 28px;
+  font-size: 0.75rem;
+}
+
+/* Example: custom header background */
+.mdg-header {
+  background-color: #1e293b;
+  color: white;
+}
+```
+
+Every rendered component also accepts a `className` prop. The `cn()` utility (clsx + tailwind-merge) is exported for composing classes:
+
+```tsx
+import { DataGrid, cn } from "mix-data-grid";
+
+<DataGrid
+  className={cn("border-2 border-indigo-400 rounded-xl shadow-lg")}
+  data={data}
+  columns={columns}
+/>
+```
+
+---
+
+## Exported Components
+
+| Component                  | Use case                                     |
+| -------------------------- | -------------------------------------------- |
+| `DataGrid`                 | Root all-in-one component                    |
+| `DataGridHeader`           | Column headers with sort/resize/reorder      |
+| `DataGridHeaderCell`       | Single header cell                           |
+| `DataGridAddColumn`        | "+" button that opens the new-column wizard  |
+| `DataGridBody`             | Virtualized row container                    |
+| `DataGridRow`              | Single data row                              |
+| `DataGridCell`             | Single data cell (handles active/edit state) |
+| `DataGridGroupRow`         | Collapsible group header row                 |
+| `DataGridAddRow`           | Full-width "+ Add row" button                |
+| `DataGridToolbar`          | Active filter chips bar                      |
+| `DataGridSelectionToolbar` | Bulk-action bar when rows are selected       |
+| `RecordDetailPanel`        | Slide-in side panel record view              |
+| `RecordDetailModal`        | Centered modal record view                   |
+| `RecordDetailField`        | Single field row inside a detail view        |
+| `CellRenderer`             | Type-aware read-only cell renderer           |
+| `CellEditor`               | Type-aware cell editor switcher              |
+| `TextEditor`               | Plain text input editor                      |
+| `NumberEditor`             | Number input editor                          |
+| `SelectEditor`             | Select / multi-select dropdown editor        |
+| `CheckboxEditor`           | Checkbox editor                              |
+| `DateEditor`               | Date picker editor                           |
+
+---
+
+## Troubleshooting
+
+| Symptom | Fix |
+| ------- | --- |
+| Grid renders but has no styles | Add `import "mix-data-grid/styles.css"` to your app entry. |
+| `Cannot find module 'mix-data-grid'` | Run `npm install`. For local dev use `npm link` or a `file:` path in `package.json`. |
+| React hooks errors / "Invalid hook call" | You likely have two copies of React. Run `npm ls react` and deduplicate. |
+| Edits don't persist | Wire up `onDataChange={setData}` — the grid never mutates your data directly. |
+| Add row does nothing | Provide `onRowAdd` — the grid fires the event but you create and append the row. |
+| Virtualization and row reorder conflict | Expected — when `enableRowReorder` is `true`, virtualization is automatically turned off. |
+| ESM build errors in some bundlers | Ensure your bundler resolves the `"import"` export condition, or add `resolve.conditions: ["import"]` to your Vite/webpack config. |
+
+---
 
 ## Development
 
 ```bash
-# Install dependencies
-npm install
-
-# Build both packages (core first, then react)
-npm run build
-
-# Run tests
-npm test
-
-# Watch mode
-npm run test:watch
-
-# Type checking
-npm run lint
-
-# Clean build artifacts
-npm run clean
+npm install          # install all workspace deps
+npm run build        # build @mix-data-grid/core then mix-data-grid
+npm test             # vitest run (177 tests)
+npm run test:watch   # watch mode
+npm run lint         # tsc --noEmit type check
+npm run clean        # remove dist/ folders
 ```
 
-## Tech Stack
+Run the in-repo demo:
 
-- [TanStack Table v8](https://tanstack.com/table) — core table logic
-- [TanStack Virtual v3](https://tanstack.com/virtual) — row virtualization
-- [@dnd-kit](https://dndkit.com/) — drag and drop for column reordering
-- [Tailwind CSS](https://tailwindcss.com/) — default styling
-- [clsx](https://github.com/lukeed/clsx) + [tailwind-merge](https://github.com/dcastil/tailwind-merge) — class composition
-- [date-fns](https://date-fns.org/) — date formatting
-- [Vite](https://vite.dev/) — build tooling
-- [Vitest](https://vitest.dev/) + [React Testing Library](https://testing-library.com/docs/react-testing-library/intro/) — testing
+```bash
+npm run build
+npm run dev -w examples/react-demo   # opens http://localhost:5174
+```
 
 ## License
 

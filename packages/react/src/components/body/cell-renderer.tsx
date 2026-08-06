@@ -20,16 +20,27 @@ const TAG_COLORS = [
   'bg-teal-100 text-teal-800',
 ]
 
-function getTagColor(value: string, options?: { value: string; color?: string }[]): string {
+function resolveTagProps(
+  value: string,
+  options?: { value: string; color?: string }[],
+): { className?: string; style?: React.CSSProperties } {
   const option = options?.find((o) => o.value === value)
-  if (option?.color) return option.color
-
-  // Deterministic color based on value hash
+  if (option?.color) {
+    // hex color — use inline styles so the browser can apply it
+    return {
+      style: {
+        backgroundColor: option.color + '22',
+        color: option.color,
+        border: `1px solid ${option.color}44`,
+      },
+    }
+  }
+  // Deterministic Tailwind class based on value hash
   let hash = 0
   for (let i = 0; i < value.length; i++) {
     hash = ((hash << 5) - hash + value.charCodeAt(i)) | 0
   }
-  return TAG_COLORS[Math.abs(hash) % TAG_COLORS.length]
+  return { className: TAG_COLORS[Math.abs(hash) % TAG_COLORS.length] }
 }
 
 export function CellRenderer({ value, column }: CellRendererProps) {
@@ -68,9 +79,9 @@ export function CellRenderer({ value, column }: CellRendererProps) {
     case 'select': {
       if (!value) return <span className="text-gray-400 truncate">&mdash;</span>
       const strVal = String(value)
-      const colorClass = getTagColor(strVal, column.meta?.options)
+      const { className, style } = resolveTagProps(strVal, column.meta?.options)
       return (
-        <span className={cn('mdg-select-tag', colorClass)}>
+        <span className={cn('mdg-select-tag', className)} style={style}>
           {column.meta?.options?.find((o) => o.value === strVal)?.label ?? strVal}
         </span>
       )
@@ -82,9 +93,9 @@ export function CellRenderer({ value, column }: CellRendererProps) {
       return (
         <div className="flex flex-wrap gap-1 overflow-hidden">
           {values.map((v: string) => {
-            const colorClass = getTagColor(v, column.meta?.options)
+            const { className, style } = resolveTagProps(v, column.meta?.options)
             return (
-              <span key={v} className={cn('mdg-select-tag', colorClass)}>
+              <span key={v} className={cn('mdg-select-tag', className)} style={style}>
                 {column.meta?.options?.find((o) => o.value === v)?.label ?? v}
               </span>
             )
